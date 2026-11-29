@@ -1,0 +1,15 @@
+node_modules/
+dist/
+dist-e2e/
+dist-apk/
+dist-local/
+.tmp/
+.deploy/
+.deploy-stage/
+*.tsbuildinfo
+android/app/build/
+android/build/
+android/.gradle/
+android/capacitor-cordova-android-plugins/
+android/local.properties
+.DS_Store
