@@ -50,6 +50,30 @@ function check(name, ok, detail = '') {
   console.log(`${ok ? '  ✓' : '  ✗'} ${name}${detail ? ` — ${detail}` : ''}`);
 }
 
+
+/** 문서용 스크린샷 — fullPage 에서 sticky 헤더가 중간에 반복되지 않도록 잠시 고정 해제 */
+async function shot(page, file, full = true) {
+  const restore = await page.evaluate((isFull) => {
+    if (!isFull) return false;
+    const bar = document.querySelector('.topbar');
+    if (!bar) return false;
+    const prev = bar.style.position;
+    bar.style.position = 'static';
+    const nav = document.querySelector('.bottom-nav');
+    if (nav) nav.style.position = 'absolute';
+    return true;
+  }, full);
+  await page.screenshot({ path: file, fullPage: full });
+  if (restore) {
+    await page.evaluate(() => {
+      const bar = document.querySelector('.topbar');
+      if (bar) bar.style.position = '';
+      const nav = document.querySelector('.bottom-nav');
+      if (nav) nav.style.position = '';
+    });
+  }
+}
+
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function main() {
@@ -83,7 +107,7 @@ async function main() {
   check('감정 칩 6종', (await page.locator('[data-testid^="mood-"]').count()) === 6);
   check('하단 탭 4개', (await page.locator('.nav-item').count()) === 4);
   check('@oneul_wiro 표기', (await page.locator('text=@oneul_wiro').count()) >= 1);
-  await page.screenshot({ path: path.join(SHOTS, '01-write.png'), fullPage: true });
+  await shot(page, path.join(SHOTS, '01-write.png'));
 
   step('2 BGM (Web Audio 합성)');
   await page.click('[data-testid="bgm-toggle"]');
@@ -123,7 +147,7 @@ async function main() {
   check('한 줄 위로', quote.length > 8, quote);
   check('워터마크 서명', (await page.locator('.letter-sign').innerText()).includes('오늘의 위로 벽'));
   await wait(700);
-  await page.screenshot({ path: path.join(SHOTS, '02-letter.png'), fullPage: true });
+  await shot(page, path.join(SHOTS, '02-letter.png'));
 
   step('4 위로 카드 PNG');
   await page.click('[data-testid="open-card"]');
@@ -148,7 +172,7 @@ async function main() {
     return { w: img.naturalWidth, h: img.naturalHeight };
   });
   check('1080×1620 스토리 카드', size916.w === 1080 && size916.h === 1620, JSON.stringify(size916));
-  await page.screenshot({ path: path.join(SHOTS, '03-card.png') });
+  await shot(page, path.join(SHOTS, '03-card.png'), false);
   await page.click('[data-testid="close-modal"]');
   await wait(400);
 
@@ -167,7 +191,8 @@ async function main() {
   await page.click('[data-testid="posted-open-wall"]');
   await page.waitForSelector('[data-testid="wall-grid"]');
   check('벽에 내 글 표시', (await page.locator('[data-testid="wall-note"]').count()) === after);
-  await page.screenshot({ path: path.join(SHOTS, '04-wall.png'), fullPage: true });
+  await page.waitForSelector('[data-testid="toast"]', { state: 'detached', timeout: 8000 }).catch(() => {});
+  await shot(page, path.join(SHOTS, '04-wall.png'));
 
   step('6 벽 · 토닥 · 댓글');
   await page.click('[data-testid="filter-서운함"]');
@@ -196,7 +221,7 @@ async function main() {
   const commentCount = await page.locator('[data-testid="comment-item"]').count();
   check('토닥토닥 댓글 등록', commentCount >= 1, `${commentCount}개`);
   check('일반 사용자에게 관리자 도구 숨김', (await page.locator('[data-testid="admin-post-tools"]').count()) === 0);
-  await page.screenshot({ path: path.join(SHOTS, '05-sheet.png') });
+  await shot(page, path.join(SHOTS, '05-sheet.png'), false);
   await page.click('[data-testid="close-sheet"]');
   await wait(300);
 
@@ -214,7 +239,7 @@ async function main() {
     return el ? getComputedStyle(el).transform : '';
   });
   check('원형 호흡 애니메이션', scale !== 'none' && scale !== '', scale.slice(0, 28));
-  await page.screenshot({ path: path.join(SHOTS, '06-breath.png') });
+  await shot(page, path.join(SHOTS, '06-breath.png'), false);
   await page.click('[data-testid="breath-close"]');
   await wait(300);
 
@@ -242,17 +267,19 @@ async function main() {
   check('연속 기록 통계', parseInt(await page.locator('[data-testid="stat-streak"]').innerText(), 10) >= 1);
   const dayRecords = await page.locator('[data-testid="day-record"]').count();
   check('오늘의 기록 목록', dayRecords >= 1, `${dayRecords}개`);
+  await page.waitForSelector('[data-testid="toast"]', { state: 'detached', timeout: 8000 }).catch(() => {});
+  await shot(page, path.join(SHOTS, '07-calendar.png'));
   await page.locator('[data-testid="day-record"]').first().click();
   await page.waitForSelector('[data-testid="record-modal"]');
   check('기록 상세 모달', await page.locator('[data-testid="record-modal"]').isVisible());
-  await page.screenshot({ path: path.join(SHOTS, '07-calendar.png'), fullPage: true });
+  await shot(page, path.join(SHOTS, '07b-record-modal.png'), false);
   await page.click('[data-testid="close-modal"]');
   await wait(300);
 
   step('10 관리자 로그인');
   await page.click('[data-testid="nav-my"]');
   await wait(400);
-  await page.screenshot({ path: path.join(SHOTS, '08-my.png'), fullPage: true });
+  await shot(page, path.join(SHOTS, '08-my.png'));
   await page.click('[data-testid="open-admin"]');
   await page.waitForSelector('[data-testid="admin-modal"]');
   check('관리자 이메일 기본값', (await page.inputValue('[data-testid="admin-email"]')) === ADMIN_EMAIL);
@@ -280,7 +307,7 @@ async function main() {
   await page.click('[data-testid="comment-send"]');
   await page.waitForSelector('.comment.admin .badge');
   check('공식 답글 배지 (오늘의 위로 벽 🤍)', (await page.locator('.comment.admin .badge').last().innerText()).includes('오늘의 위로 벽'));
-  await page.screenshot({ path: path.join(SHOTS, '09-admin-sheet.png') });
+  await shot(page, path.join(SHOTS, '09-admin-sheet.png'), false);
   await page.click('[data-testid="close-sheet"]');
   await wait(400);
 
