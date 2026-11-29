@@ -14,7 +14,8 @@
     "test": "vitest run",
     "e2e": "node scripts/e2e.mjs",
     "live": "node scripts/live-check.mjs",
-    "deploy": "bash scripts/deploy.sh"
+    "deploy": "bash scripts/deploy.sh",
+    "live:update": "node scripts/live-update-check.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^6.2.3",

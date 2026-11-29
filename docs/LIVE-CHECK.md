@@ -1,5 +1,7 @@
 # 오늘의 위로 벽 — 검증 기록 (2026-11-29)
 
+> **최신 배포: v1.0.1 (versionCode 2)** — 인앱 업데이트 확인·즉시 반영 기능 추가분은 아래 *0) v1.0.1* 절에 정리했습니다.
+
 ## 배포
 
 | 항목 | 값 |
@@ -7,11 +9,27 @@
 | 웹 (GitHub Pages) | https://hw3238.github.io/oneul-wiro/ — HTTP 200 확인 |
 | 저장소 | https://github.com/hw3238/oneul-wiro (main: 소스, gh-pages: 배포본) |
 | APK (웹 내려받기) | https://hw3238.github.io/oneul-wiro/releases/oneul-wiro.apk |
-| APK (로컬) | `/workspace/downloads/oneul-wiro.apk` (7,345,944 bytes) |
+| APK (로컬) | `/workspace/downloads/oneul-wiro.apk` (7,241,420 bytes) |
 | APK 패키지 / 라벨 | `com.hw3238.oneulwiro` / `오늘의 위로 벽`, debug 서명(SHA-256 `0e93e822…cc4474a`) |
-| 버전 정보 | https://hw3238.github.io/oneul-wiro/version.json |
+| 버전 | v1.0.1 · versionCode 2 (`package.json` · `build.gradle` · `src/lib/version.ts` 일치) |
+| 버전 정보 | https://hw3238.github.io/oneul-wiro/releases/version.json (구 주소 `version.json` 도 함께 배포) |
 
 ## 테스트 결과
+
+### 0) v1.0.1 — 인앱 업데이트 확인·즉시 반영
+
+| 항목 | 결과 |
+| --- | --- |
+| 단위 테스트 | **44 passed** (기존 31 + 업데이트 13) |
+| E2E (스텁) | **68/68 통과** (기존 51 + 업데이트 17) |
+| 배포본 읽기 전용 | **8/8 통과** (`scripts/live-update-check.mjs`, DB 쓰기 없음) |
+| APK | `assembleDebug` 성공, `versionCode 2` · `versionName 1.0.1`, 패키지 `com.hw3238.oneulwiro`, 라벨 `오늘의 위로 벽`, debug 서명 SHA-256 `0e93e822…cc4474a`(v1.0.0 과 동일 키 → 덮어쓰기 설치 가능) |
+| HTTP | 웹 `200` · `releases/version.json` `200` · `releases/oneul-wiro.apk` `200` (7,241,420 bytes, `application/vnd.android.package-archive`) |
+
+- **단위**: 버전 자릿수 비교(1.0.10 > 1.0.9), version.json 해석(신·구 형식), APK 는 versionCode 로·웹은 version 문자열로 판단, 같거나 낮으면 조용함, `?t=` 캐시 우회, 응답 실패·형식 오류·네트워크 오류 시 `null`.
+- **E2E**: 같은 버전이면 배너 없음 → 새 배포(1.0.2) 감지 시 `새로워진 버전이 있어요 · 지금 적용하기` 표시 → 닫기 → 적용 시 실제 새로고침(로드 카운터 2→4) → 원복하면 다시 조용함 · 내 마음 탭 `v1.0.1` 표시와 수동 확인(최신/새 버전 발견) · APK 모드에서는 `새로운 버전(v1.0.2)이 준비되었어요` + `바로 업데이트` 가 APK 주소로 다운로드 시작 · 배너가 떠도 390px 오버플로 0 · 콘솔 에러 0.
+- **배포본**: `releases/version.json` 필수 필드(version·versionCode·apkUrl·releaseNotes·updatedAt) 확인, 최신 배포본에서는 배너가 뜨지 않고 내 마음 탭에서 수동 확인 시 '최신' 안내.
+
 
 ### 1) 단위 테스트 — 31 passed (`npm run test`)
 
@@ -65,4 +83,5 @@ delete from public.wiro_posts where client_token like 'qa-live%';
 `docs/screens/`
 
 - 스텁 빌드(E2E): `01-write.png` `02-letter.png` `03-card.png` `04-wall.png` `05-sheet.png` `06-breath.png` `07-calendar.png` `08-my.png` `09-admin-sheet.png`
-- 배포본: `live-00-write.png` `live-01-letter.png` `live-02-card.png` `live-03-wall.png`
+- 업데이트 기능: `10-update-web.png`(웹 배너) `11-my-update.png`(내 마음 수동 확인) `12-update-apk.png`(APK 배너)
+- 배포본: `live-00-write.png` `live-01-letter.png` `live-02-card.png` `live-03-wall.png` `13-live-write.png` `14-live-my.png`

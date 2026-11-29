@@ -34,6 +34,7 @@ npm run test         # 단위 테스트 (엔진·저장소·스텁 API·카드 �
 npm run build:e2e && npm run e2e   # Playwright E2E (스텁 Supabase)
 npm run build:local && npm run live  # 실제 Supabase 연동 검증 (로컬 dist-local)
 LIVE_URL=https://hw3238.github.io/oneul-wiro/ npm run live   # 배포본 검증
+npm run live:update  # 배포본 업데이트 기능 읽기 전용 확인 (DB 쓰기 없음)
 ```
 
 > 이 환경의 Playwright 는 `LD_LIBRARY_PATH=/workspace/.deps/root/usr/lib/x86_64-linux-gnu:/workspace/.deps/root/lib/x86_64-linux-gnu` 가 필요합니다.
@@ -44,6 +45,7 @@ LIVE_URL=https://hw3238.github.io/oneul-wiro/ npm run live   # 배포본 검증
 src/
   lib/    engine.ts(위로 엔진) api.ts(실 DB) stub.ts(테스트용 가짜 DB) api-types.ts
           card.ts(Canvas 카드) audio.ts(BGM 합성) storage.ts(로컬 기록) config.ts
+          version.ts(앱 버전 단일 출처) updater.ts(새 버전 확인·판단)
   components/ WriteScreen LetterScreen CardModal WallScreen PostSheet CalendarScreen
               MyScreen BreathModal AdminModal PlaneOverlay Header BottomNav ui Icons
 android/  Capacitor Android 프로젝트 (applicationId com.hw3238.oneulwiro)
