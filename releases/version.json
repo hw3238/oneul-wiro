@@ -1,0 +1,13 @@
+{
+  "app": "oneul-wiro",
+  "name": "오늘의 위로 벽",
+  "version": "1.0.1",
+  "versionCode": 2,
+  "apkUrl": "https://hw3238.github.io/oneul-wiro/releases/oneul-wiro.apk",
+  "releaseNotes": "인앱에서 새 버전을 바로 확인하고 업데이트할 수 있어요 · 상단 안내 배너 · 내 마음 탭에 버전 표시",
+  "updatedAt": "2026-11-29T04:04:16Z",
+  "web": "https://hw3238.github.io/oneul-wiro/",
+  "apk": "https://hw3238.github.io/oneul-wiro/releases/oneul-wiro.apk",
+  "apkSize": 7241420,
+  "releasedAt": "2026-11-29"
+}
