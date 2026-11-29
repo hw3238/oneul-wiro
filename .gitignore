@@ -13,3 +13,4 @@ android/.gradle/
 android/capacitor-cordova-android-plugins/
 android/local.properties
 .DS_Store
+.deploy-stage*

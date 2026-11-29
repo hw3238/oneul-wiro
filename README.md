@@ -68,6 +68,7 @@ supabase/schema.sql  테이블·RPC·RLS 정책 원본
 - 단위 테스트 **31 passed** (`npm run test`)
 - E2E **51/51 통과** (`npm run e2e`) — 로그인 없이 시작, 편지·카드(두 규격)·벽·하트·댓글·호흡·종이비행기·달력·관리자 숨김/복구/공식답글, 390px 오버플로 0, 콘솔 에러 0
 - 실연동 **11/11 통과** (`npm run live`) — 실제 Supabase insert / RPC / 댓글 / 다른 컨텍스트 조회
+- 배포본 읽기 전용 확인 **7/7 통과** (`node scripts/live-shots.mjs`)
 - APK: `assembleDebug` 성공, 디버그 서명 검증, `com.hw3238.oneulwiro` · 라벨 `오늘의 위로 벽`
 
 ### 테스트용 관리자 비밀번호(스텁 모드 전용)

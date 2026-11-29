@@ -291,6 +291,12 @@ const REFLECTIONS = [
   (f: string) => `‘${f}’\n말로 하기 어려운 걸 글로 남겨줬네요. 그게 얼마나 어려운 일인지 알아요.`,
 ];
 
+/** 문단이 길어지지 않도록 첫 문장만 쓴다 */
+function firstSentence(text: string): string {
+  const m = text.match(/^[^.?!]*[.?!]/);
+  return (m ? m[0] : text).trim();
+}
+
 export function composeLetter(content: string, moodInput: string | null, now = new Date()): Letter {
   const mood = normalizeMood(moodInput);
   const seed = hash(`${mood}|${content}`);
@@ -303,7 +309,8 @@ export function composeLetter(content: string, moodInput: string | null, now = n
   if (topic) empathy.push(TOPIC_EMPATHY[topic]);
   else empathy.push(pickFresh(EMPATHY[mood], seed, 2));
 
-  const care = topic ? `${pickFresh(CARE[mood], seed, 3)} ${TOPIC_CARE[topic]}` : pickFresh(CARE[mood], seed, 3);
+  const moodCare = pickFresh(CARE[mood], seed, 3);
+  const care = topic ? `${firstSentence(moodCare)} ${TOPIC_CARE[topic]}` : moodCare;
 
   return {
     title: pick(TITLES[mood], seed, 4),

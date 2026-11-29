@@ -92,7 +92,7 @@ async function main() {
   await page.click('[data-testid="nav-write"]');
   await page.fill(
     '[data-testid="wiro-input"]',
-    '[QA] 오늘 아무 일도 없었는데 마음이 이상하게 무거웠어요. 그냥 그런 날이었어요.',
+    `[QA] 오늘 아무 일도 없었는데 마음이 이상하게 무거웠어요. 그냥 그런 날이었어요. (${QA_TOKEN})`,
   );
   await page.click('[data-testid="mood-그냥"]');
   await page.click('[data-testid="receive-comfort"]');
@@ -110,8 +110,10 @@ async function main() {
   step('3 하트 RPC · 댓글');
   await page.click('[data-testid="posted-open-wall"]');
   await page.waitForSelector('[data-testid="wall-grid"]', { timeout: 30000 });
-  const note = page.locator('[data-testid="wall-note"]').first();
-  await note.locator('[data-testid="note-heart"]').click();
+  // 목록 새로고침이 끝나 내 글이 실제로 붙을 때까지 기다린다
+  const myNote = page.locator('[data-testid="wall-note"]', { hasText: QA_TOKEN }).first();
+  await myNote.waitFor({ timeout: 20000 });
+  await myNote.locator('[data-testid="note-heart"]').click();
   await wait(2500);
   rows = await rest(`wiro_posts?select=hearts,client_token&id=eq.${postId}`);
   check('increment_wiro_heart RPC 반영', rows.body?.[0]?.hearts === 1, JSON.stringify(rows.body));

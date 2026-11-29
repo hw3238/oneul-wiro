@@ -91,7 +91,8 @@ class SupabaseApi implements WiroApi {
 
   async currentAdmin(): Promise<string | null> {
     const { data } = await this.client.auth.getSession();
-    return data.session?.user?.email ?? null;
+    const email = data.session?.user?.email ?? null;
+    return email === ADMIN_EMAIL ? email : null;
   }
 
   async signInAdmin(email: string, password: string): Promise<string> {

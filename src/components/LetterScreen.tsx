@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Letter } from '../lib/types';
 import { letterParagraphs } from '../lib/engine';
-import { ChevronLeft, Download, Heart, Plane, Share, WallIcon } from './Icons';
+import { ChevronLeft, Download, Heart, Plane, Threads, WallIcon } from './Icons';
 
 export function LetterScreen({
   letter,
@@ -37,7 +37,7 @@ export function LetterScreen({
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 0 14px' }}>
         <button type="button" className="btn-line" onClick={onBack} data-testid="letter-back">
           <ChevronLeft />
-          다시 쓰기
+          뒤로
         </button>
         <span style={{ fontSize: 11, letterSpacing: '0.16em', color: 'var(--ink-faint)' }}>오늘의 위로</span>
       </div>
@@ -85,10 +85,10 @@ export function LetterScreen({
             <Download />
             위로 카드
           </button>
-          <button type="button" className="btn-soft" onClick={onBack} data-testid="letter-rewrite">
-            <Share />
-            다시 쓰기
-          </button>
+          <a className="btn-soft" href="https://www.threads.net/@oneul_wiro" target="_blank" rel="noreferrer">
+            <Threads />
+            스레드
+          </a>
         </div>
 
         {posted ? (

@@ -32,8 +32,8 @@ if [ "$WEB_ONLY" != "--web-only" ]; then
 fi
 
 echo "▶ gh-pages 배포"
-STAGE=".deploy-stage"
-rm -rf "$STAGE"
+STAGE=".deploy-stage-$(date +%s)"
+rm -rf .deploy-stage-* 2>/dev/null || true
 mkdir -p "$STAGE/releases"
 cp -r dist/* "$STAGE/"
 touch "$STAGE/.nojekyll"
@@ -63,4 +63,5 @@ git add -A
 git commit -q -m "deploy: oneul-wiro v$VERSION (web + APK)"
 env -u GH_TOKEN git push -f "$REPO" gh-pages
 cd "$ROOT"
+rm -rf "$STAGE" 2>/dev/null || true
 echo "✓ 완료 — https://hw3238.github.io/oneul-wiro/"

@@ -2206,3 +2206,30 @@ a.setting-row {
   color: var(--ink-faint);
   line-height: 1.7;
 }
+
+.btn-line svg,
+.posted-note svg,
+.admin-banner svg,
+.crisis-card svg,
+.setting-row .chev {
+  flex: none;
+}
+
+.btn-line svg {
+  width: 15px;
+  height: 15px;
+}
+
+.posted-note svg {
+  width: 16px;
+  height: 16px;
+}
+
+.admin-banner svg {
+  width: 16px;
+  height: 16px;
+}
+
+a.btn-soft {
+  text-decoration: none;
+}
