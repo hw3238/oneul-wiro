@@ -18,7 +18,7 @@
  */
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
-import { mkdirSync, existsSync } from 'node:fs';
+import { mkdirSync, existsSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -31,6 +31,33 @@ const ADMIN_EMAIL = 'have323807@gmail.com';
 const ADMIN_PW = 'wirowiro-admin';
 
 mkdirSync(SHOTS, { recursive: true });
+
+/* ---------- 버전 정보(version.json) 준비 ----------
+ * E2E 빌드에는 releases/version.json 이 같이 나오지 않으므로,
+ * 지금 앱 버전(1.0.1 · code 2)과 같은 내용으로 깔아 둔다.
+ * 업데이트 테스트에서 이 파일을 새 버전으로 바꿔 '새 배포'를 흉내 낸다. */
+const VERSION_FILE = path.join(ROOT, 'dist-e2e', 'releases', 'version.json');
+const APK_URL = 'https://hw3238.github.io/oneul-wiro/releases/oneul-wiro.apk';
+
+function writeVersionJson({ version = '1.0.1', versionCode = 2, releaseNotes = '인앱 업데이트 확인 · 새 버전 안내' } = {}) {
+  mkdirSync(path.dirname(VERSION_FILE), { recursive: true });
+  const body = {
+    app: 'oneul-wiro',
+    name: '오늘의 위로 벽',
+    version,
+    versionCode,
+    apkUrl: APK_URL,
+    releaseNotes,
+    updatedAt: '2026-11-29T03:40:00Z',
+    web: 'https://hw3238.github.io/oneul-wiro/',
+    apk: APK_URL,
+    apkSize: 7345944,
+    releasedAt: '2026-11-29',
+  };
+  writeFileSync(VERSION_FILE, `${JSON.stringify(body, null, 2)}\n`);
+}
+
+writeVersionJson();
 
 if (!existsSync(path.join(ROOT, 'dist-e2e', 'index.html'))) {
   console.error('!! dist-e2e 가 없습니다. 먼저 `npm run build:e2e` 를 실행하세요.');
@@ -356,6 +383,151 @@ async function main() {
     check(`${tab} 탭 390px 오버플로 0`, overflow.scrollWidth <= overflow.clientWidth + 1, JSON.stringify(overflow));
   }
   check('콘솔 에러 0', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '));
+
+  /* ---------- 14 인앱 업데이트 (웹 즉시 반영) ---------- */
+  step('14 웹 즉시 업데이트 감지');
+  // 새로고침이 실제로 일어났는지 세기 위한 로드 카운터
+  await context.addInitScript(() => {
+    try {
+      const n = Number(sessionStorage.getItem('wiro:loads') || '0') + 1;
+      sessionStorage.setItem('wiro:loads', String(n));
+    } catch {
+      /* 저장소가 막혀 있으면 무시 */
+    }
+  });
+
+  // 기본 상태에서는 배너가 없어야 한다 (지금 버전 == 배포 버전)
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-testid="wiro-input"]');
+  await wait(600);
+  check('같은 버전이면 업데이트 배너 없음', (await page.locator('[data-testid="update-banner"]').count()) === 0);
+
+  // 새 배포(1.0.2)가 올라온 상황
+  writeVersionJson({ version: '1.0.2', versionCode: 3, releaseNotes: '새로워진 벽에서 다시 만나요' });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-testid="update-banner"]', { timeout: 15000 });
+  const webTitle = (await page.locator('[data-testid="update-banner-title"]').innerText()).trim();
+  check('새 배포 감지 → 배너 표시', webTitle.includes('새로워진 버전'), webTitle);
+  check(
+    '즉시 반영 버튼 문구',
+    (await page.locator('[data-testid="update-banner-apply"]').innerText()).trim().includes('지금 적용하기'),
+  );
+  const bannerOverflow = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  check('배너가 떠도 390px 오버플로 0', bannerOverflow.scrollWidth <= bannerOverflow.clientWidth + 1, JSON.stringify(bannerOverflow));
+  await shot(page, path.join(SHOTS, '10-update-web.png'));
+
+  // 닫기
+  await page.click('[data-testid="update-banner-close"]');
+  await page.waitForSelector('[data-testid="update-banner"]', { state: 'detached', timeout: 5000 });
+  check('배너 닫기 동작', (await page.locator('[data-testid="update-banner"]').count()) === 0);
+
+  // 지금 적용하기 → 새로고침 (로드 카운터로 확인)
+  const loadsBefore = await page.evaluate(() => Number(sessionStorage.getItem('wiro:loads') || '0'));
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-testid="update-banner-apply"]', { timeout: 15000 });
+  await page.click('[data-testid="update-banner-apply"]');
+  let loadsAfter = loadsBefore;
+  await page
+    .waitForFunction(
+      (n) => Number(sessionStorage.getItem('wiro:loads') || '0') > n,
+      loadsBefore,
+      { timeout: 15000 },
+    )
+    .catch(() => {});
+  loadsAfter = await page
+    .evaluate(() => Number(sessionStorage.getItem('wiro:loads') || '0'))
+    .catch(() => loadsBefore);
+  check('지금 적용하기 → 새로고침', loadsAfter > loadsBefore, `${loadsBefore} → ${loadsAfter}`);
+
+  // 배포본을 원래 버전으로 되돌리면 조용해진다
+  writeVersionJson();
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-testid="wiro-input"]');
+  await wait(700);
+  check('최신 버전이면 다시 조용함', (await page.locator('[data-testid="update-banner"]').count()) === 0);
+
+  /* ---------- 15 내 마음 탭 버전 표시 · 수동 확인 ---------- */
+  step('15 내 마음 탭 버전 표시 · 수동 확인');
+  await page.click('[data-testid="nav-my"]');
+  await page.waitForSelector('[data-testid="app-version"]');
+  check('현재 버전 표시 v1.0.1', (await page.locator('[data-testid="app-version"]').innerText()).trim() === 'v1.0.1');
+  check('수동 업데이트 확인 버튼', await page.locator('[data-testid="check-update"]').isVisible());
+  await page.click('[data-testid="check-update"]');
+  await page.waitForFunction(
+    () => document.querySelector('[data-testid="check-update-state"]')?.textContent?.includes('최신'),
+    null,
+    { timeout: 15000 },
+  );
+  check('최신 버전일 때 결과 안내', (await page.locator('[data-testid="check-update-state"]').innerText()).includes('최신'));
+
+  await page.waitForSelector('[data-testid="toast"]', { state: 'detached', timeout: 8000 }).catch(() => {});
+  writeVersionJson({ version: '1.0.2', versionCode: 3, releaseNotes: '새로워진 벽에서 다시 만나요' });
+  await page.click('[data-testid="check-update"]');
+  await page.waitForSelector('[data-testid="update-banner"]', { timeout: 15000 });
+  check('수동 확인으로 새 버전 발견', (await page.locator('[data-testid="update-banner-title"]').innerText()).includes('새로워진 버전'));
+  check(
+    '확인 결과 문구',
+    (await page.locator('[data-testid="check-update-state"]').innerText()).includes('1.0.2'),
+  );
+  await shot(page, path.join(SHOTS, '11-my-update.png'));
+  writeVersionJson();
+
+  /* ---------- 16 APK 인앱 업데이트 배너 ---------- */
+  step('16 APK 업데이트 배너 · 바로 업데이트');
+  const nativePage = await context.newPage();
+  nativePage.setDefaultTimeout(20000);
+  const nativeErrors = [];
+  nativePage.on('console', (m) => {
+    if (m.type() === 'error') nativeErrors.push(m.text());
+  });
+  await nativePage.addInitScript(() => {
+    window.__wiroForceNative = true;
+  });
+  await nativePage.route('**/releases/version.json*', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify({
+        version: '1.0.2',
+        versionCode: 3,
+        apkUrl: APK_URL,
+        releaseNotes: '인앱 업데이트 확인 기능이 생겼어요',
+        updatedAt: '2026-11-29T03:40:00Z',
+      }),
+    }),
+  );
+  await nativePage.route(APK_URL, (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { 'content-type': 'application/vnd.android.package-archive' },
+      body: 'fake-apk-bytes',
+    }),
+  );
+  await nativePage.goto(BASE, { waitUntil: 'networkidle' });
+  await nativePage.waitForSelector('[data-testid="update-banner"]', { timeout: 15000 });
+  const apkTitle = (await nativePage.locator('[data-testid="update-banner-title"]').innerText()).trim();
+  check('APK: 새 버전(v1.0.2) 안내', apkTitle.includes('새로운 버전(v1.0.2)이 준비되었어요'), apkTitle);
+  const applyHref = await nativePage.getAttribute('[data-testid="update-banner-apply"]', 'href');
+  check('APK: 바로 업데이트 링크가 APK 주소', applyHref === APK_URL, String(applyHref));
+  await shot(nativePage, path.join(SHOTS, '12-update-apk.png'), false);
+
+  await nativePage.click('[data-testid="update-banner-close"]');
+  await nativePage.waitForSelector('[data-testid="update-banner"]', { state: 'detached', timeout: 5000 });
+  check('APK: 배너 닫기 동작', (await nativePage.locator('[data-testid="update-banner"]').count()) === 0);
+
+  await nativePage.reload({ waitUntil: 'networkidle' });
+  await nativePage.waitForSelector('[data-testid="update-banner-apply"]', { timeout: 15000 });
+  const [download] = await Promise.all([
+    nativePage.waitForEvent('download', { timeout: 15000 }).catch(() => null),
+    nativePage.click('[data-testid="update-banner-apply"]'),
+  ]);
+  check('APK: 바로 업데이트 → 다운로드 시작', Boolean(download) && download.url().includes('oneul-wiro.apk'), download ? download.url() : '다운로드 이벤트 없음');
+  check('APK: 콘솔 에러 0', nativeErrors.length === 0, nativeErrors.slice(0, 2).join(' | '));
+  await nativePage.close();
 
   await browser.close();
 

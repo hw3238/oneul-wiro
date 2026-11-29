@@ -6,6 +6,8 @@ import { CalendarIcon, ChevronRight, Heart, Lock, Music, Pen, Person, Sparkle, T
 import { MoodIcon } from './ui';
 import type { Mood } from '../lib/types';
 
+export type UpdateCheckState = 'idle' | 'checking' | 'latest' | 'new';
+
 export function MyScreen({
   totalRecords,
   postedCount,
@@ -17,6 +19,10 @@ export function MyScreen({
   onBgmMode,
   onCalendar,
   onWall,
+  version,
+  checkState,
+  latestVersion,
+  onCheckUpdate,
   admin,
   onAdminOpen,
   onAdminLogout,
@@ -31,6 +37,10 @@ export function MyScreen({
   onBgmMode: (m: BgmMode) => void;
   onCalendar: () => void;
   onWall: () => void;
+  version: string;
+  checkState: UpdateCheckState;
+  latestVersion?: string;
+  onCheckUpdate: () => void;
   admin: string | null;
   onAdminOpen: () => void;
   onAdminLogout: () => void;
@@ -158,8 +168,36 @@ export function MyScreen({
               <span className="sr-sub">힐링 웹앱 · Android</span>
             </span>
           </span>
-          <span style={{ fontSize: 11, color: 'var(--ink-faint)' }}>v1.0.0</span>
+          <span className="version-badge" data-testid="app-version">
+            v{version}
+          </span>
         </div>
+        <button
+          type="button"
+          className="setting-row"
+          onClick={onCheckUpdate}
+          disabled={checkState === 'checking'}
+          data-testid="check-update"
+        >
+          <span className="sr-left">
+            <Sparkle />
+            <span>
+              업데이트 확인
+              <span className="sr-sub" data-testid="check-update-state">
+                {checkState === 'checking'
+                  ? '새 버전을 살펴보는 중이에요…'
+                  : checkState === 'latest'
+                    ? '지금이 가장 최신 버전이에요'
+                    : checkState === 'new'
+                      ? `새로운 버전 v${latestVersion ?? ''}가 준비되었어요`
+                      : '새 버전이 있는지 살펴봐요'}
+              </span>
+            </span>
+          </span>
+          <span className="version-check-btn" aria-hidden>
+            {checkState === 'checking' ? '확인 중' : '확인'}
+          </span>
+        </button>
         <div className="setting-row">
           <span className="sr-left">
             <Person />

@@ -1756,6 +1756,130 @@ a {
   font-weight: 600;
 }
 
+/* ---------- 새 버전 안내 배너 · 버전 표시 ---------- */
+.update-banner {
+  position: relative;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px 10px;
+  margin: 2px 18px 12px;
+  padding: 12px 13px 12px 14px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(255, 251, 244, 0.97) 0%, rgba(248, 217, 200, 0.92) 100%);
+  border: 1px solid rgba(226, 143, 107, 0.42);
+  box-shadow: 0 16px 28px -22px rgba(150, 100, 66, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  animation: fadeUp 0.4s ease both;
+}
+
+.update-banner .ub-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  color: var(--peach-deep);
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(226, 143, 107, 0.28);
+}
+
+.update-banner .ub-mark svg {
+  width: 17px;
+  height: 17px;
+}
+
+.update-banner .ub-copy {
+  min-width: 0;
+}
+
+.update-banner .ub-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 13px;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: #6b4a35;
+}
+
+.update-banner .ub-sub {
+  margin: 3px 0 0;
+  font-size: 10.8px;
+  line-height: 1.5;
+  color: var(--ink-faint);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.update-banner .ub-close {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--ink-faint);
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(206, 166, 128, 0.28);
+}
+
+.update-banner .ub-close svg {
+  width: 12px;
+  height: 12px;
+}
+
+.update-banner .ub-go {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--peach) 0%, var(--peach-deep) 100%);
+  color: #fffdf9;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  box-shadow: 0 12px 20px -14px rgba(190, 110, 74, 0.95);
+}
+
+.update-banner .ub-go svg {
+  width: 14px;
+  height: 14px;
+}
+
+.update-banner .ub-go:active {
+  transform: translateY(1px);
+}
+
+.version-badge {
+  flex: none;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 252, 245, 0.8);
+  border: 1px solid rgba(206, 166, 128, 0.32);
+}
+
+.version-check-btn {
+  flex: none;
+  font-size: 11px;
+  color: var(--peach-deep);
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(226, 143, 107, 0.45);
+  background: rgba(255, 251, 244, 0.9);
+}
+
+.setting-row[disabled] {
+  opacity: 0.72;
+}
+
 /* ---------- 토스트 ---------- */
 .toast {
   position: fixed;

@@ -1,7 +1,7 @@
 {
   "name": "oneul-wiro",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "오늘의 위로 벽 — 오늘도 버텨낸 너를 위한 작은 벽",
   "type": "module",
   "scripts": {

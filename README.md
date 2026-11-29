@@ -21,6 +21,7 @@
 | 오늘의 벽 | 익명 글 모아보기, 감정 필터, 공감 하트(`increment_wiro_heart`), '토닥토닥' 댓글, 중복 하트 방지 |
 | 내 마음 달력 | 월별 기분 색 달력, 연속 기록, 감정 분포, 그날의 편지 다시 보기 |
 | 관리자 모드 | `have323807@gmail.com` 로그인 → 숨김/복구, 공식 답글(`오늘의 위로 벽 🤍`) |
+| 앱 업데이트 | 실행할 때마다 `releases/version.json` 을 조용히 확인 — 새 APK 는 상단 배너에서 '바로 업데이트', 웹은 '지금 적용하기' 한 번으로 새 배포 반영. '내 마음' 탭에 현재 버전 표시 + 수동 확인 |
 | 배경음 | 잔잔한 피아노(아르페지오+리버브) / 창밖 빗소리(핑크노이즈+빗방울) / 따뜻한 모닥불(브라운노이즈+크래클), 페이드 인·아웃 |
 
 ## 실행
@@ -58,6 +59,22 @@ supabase/schema.sql  테이블·RPC·RLS 정책 원본
 - RPC `increment_wiro_heart(p_post_id)` — 하트 +1 (숨김 글 제외)
 - RLS: 숨김 글은 관리자만 조회·수정, 일반 사용자는 insert/select 만
 
+## 버전 · 업데이트
+
+앱은 켜질 때마다 `releases/version.json` 을 캐시 우회(`?t=`)로 한 번 조회하고, 실패하면 조용히 넘어갑니다.
+
+| 위치 | 값 |
+| --- | --- |
+| `src/lib/version.ts` | `APP_VERSION` · `APP_VERSION_CODE` (앱이 비교하는 기준) |
+| `package.json` | `version` |
+| `android/app/build.gradle` | `versionCode` (정수, 스토어/설치 비교 기준) · `versionName` |
+| `releases/version.json` | `version` · `versionCode` · `apkUrl` · `releaseNotes` · `updatedAt` |
+
+- **APK**: 서버 `versionCode` 가 앱보다 크면 상단 배너 `새로운 버전(vX.X.X)이 준비되었어요` + **바로 업데이트** → APK 주소를 열어 다운로드·설치.
+- **웹**: 배포된 `version` 이 지금 로드된 버전보다 새로우면 `새로워진 버전이 있어요 · 지금 적용하기` → `location.reload()`.
+- **내 마음 → 앱 정보**: 현재 버전(`vX.X.X`) 표시와 **업데이트 확인** 버튼으로 언제든 직접 확인.
+- 새 버전을 낼 때는 위 네 곳의 버전을 함께 올리고 `release-notes.txt` 를 고친 뒤 `bash scripts/deploy.sh` 를 실행합니다(`version.json` 은 배포 스크립트가 build.gradle 값으로 만듭니다).
+
 ## 관리자
 
 앱 하단 **내 마음 → 관리자** 에서 `have323807@gmail.com` 계정으로 로그인하면 됩니다(비밀번호는 기존에 쓰던 Supabase Auth 비밀번호).
@@ -65,8 +82,8 @@ supabase/schema.sql  테이블·RPC·RLS 정책 원본
 
 ## 테스트 현황
 
-- 단위 테스트 **31 passed** (`npm run test`)
-- E2E **51/51 통과** (`npm run e2e`) — 로그인 없이 시작, 편지·카드(두 규격)·벽·하트·댓글·호흡·종이비행기·달력·관리자 숨김/복구/공식답글, 390px 오버플로 0, 콘솔 에러 0
+- 단위 테스트 **44 passed** (`npm run test`) — 버전 비교·업데이트 판단·캐시 우회 조회 13개 포함
+- E2E **68/68 통과** (`npm run e2e`) — 로그인 없이 시작, 편지·카드(두 규격)·벽·하트·댓글·호흡·종이비행기·달력·관리자 숨김/복구/공식답글, 웹 즉시 업데이트 배너·수동 확인·APK 업데이트 배너와 다운로드, 390px 오버플로 0, 콘솔 에러 0
 - 실연동 **11/11 통과** (`npm run live`) — 실제 Supabase insert / RPC / 댓글 / 다른 컨텍스트 조회
 - 배포본 읽기 전용 확인 **7/7 통과** (`node scripts/live-shots.mjs`)
 - APK: `assembleDebug` 성공, 디버그 서명 검증, `com.hw3238.oneulwiro` · 라벨 `오늘의 위로 벽`

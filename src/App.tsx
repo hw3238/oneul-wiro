@@ -11,6 +11,7 @@ import { MyScreen } from './components/MyScreen';
 import { BreathModal } from './components/BreathModal';
 import { AdminModal } from './components/AdminModal';
 import { PlaneOverlay } from './components/PlaneOverlay';
+import { UpdateBanner } from './components/UpdateBanner';
 import { Toast } from './components/ui';
 import { api, ADMIN_LABEL } from './lib/api';
 import { composeLetter, letterToText, normalizeMood } from './lib/engine';
@@ -29,6 +30,10 @@ import {
   todayKey,
 } from './lib/storage';
 import { bgm, type BgmMode } from './lib/audio';
+import { checkForUpdate, type UpdateInfo } from './lib/updater';
+import { APP_VERSION } from './lib/version';
+
+type CheckState = 'idle' | 'checking' | 'latest' | 'new';
 
 const WEEK_LABEL = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
 
@@ -73,6 +78,10 @@ export default function App() {
   const [cardOpen, setCardOpen] = useState(false);
   const [plane, setPlane] = useState<{ record: LocalRecord } | null>(null);
   const [bgmPrefs, setBgmPrefs] = useState(() => loadBgm());
+  const [update, setUpdate] = useState<UpdateInfo | null>(null);
+  const [updateClosed, setUpdateClosed] = useState(false);
+  const [checkState, setCheckState] = useState<CheckState>('idle');
+  const [latestVersion, setLatestVersion] = useState<string | undefined>(undefined);
 
   const toastTimer = useRef<number | undefined>(undefined);
   const bgmRef = useRef(bgmPrefs);
@@ -104,6 +113,44 @@ export default function App() {
       .then((email) => setAdmin(email))
       .catch(() => setAdmin(null));
   }, [refreshWall]);
+
+  // 앱을 켜면 조용히 새 버전을 확인한다. 실패해도 앱 사용에는 아무 영향이 없다.
+  useEffect(() => {
+    let alive = true;
+    void checkForUpdate().then((found) => {
+      if (alive && found) setUpdate(found);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  /** 내 마음 탭의 '업데이트 확인' — 사용자가 직접 눌렀을 때만 결과를 알린다 */
+  const checkUpdate = async () => {
+    if (checkState === 'checking') return;
+    setCheckState('checking');
+    const found = await checkForUpdate();
+    if (found) {
+      setUpdate(found);
+      setUpdateClosed(false);
+      setLatestVersion(found.version);
+      setCheckState('new');
+      notify(`새로운 버전 v${found.version}가 준비되었어요.`);
+    } else {
+      setCheckState('latest');
+      notify('지금이 가장 최신 버전이에요 🤍');
+    }
+  };
+
+  /** 웹 배너의 '지금 적용하기' — 새로고침 한 번으로 새 배포본을 반영 */
+  const applyUpdate = () => {
+    if (update?.kind === 'web') {
+      window.location.reload();
+      return;
+    }
+    // APK 는 <a href="apk 주소"> 가 시스템 다운로드로 이어진다
+    setUpdateClosed(true);
+  };
 
   // 첫 사용자 제스처에서 배경음을 부드럽게 시작 (브라우저 자동재생 정책)
   useEffect(() => {
@@ -351,6 +398,10 @@ export default function App() {
           onBrand={() => changeTab('write')}
         />
 
+        {update && !updateClosed && (
+          <UpdateBanner info={update} onApply={applyUpdate} onClose={() => setUpdateClosed(true)} />
+        )}
+
         <main>
           {active ? (
             <LetterScreen
@@ -402,6 +453,10 @@ export default function App() {
               onBgmMode={changeBgmMode}
               onCalendar={() => changeTab('calendar')}
               onWall={() => changeTab('wall')}
+              version={APP_VERSION}
+              checkState={checkState}
+              latestVersion={latestVersion}
+              onCheckUpdate={() => void checkUpdate()}
               admin={admin}
               onAdminOpen={() => setAdminModal(true)}
               onAdminLogout={() => void signOut()}
